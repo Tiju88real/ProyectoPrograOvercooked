@@ -1,9 +1,9 @@
-from juego import JuegoServiceRush
+from juego import UnderCooked
 
 
 def main():
     """Punto de entrada principal de la aplicación."""
-    juego = JuegoServiceRush()
+    juego = UnderCooked()
     juego.ejecutar()
 
 
