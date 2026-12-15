@@ -1,23 +1,22 @@
 import os
 
-#Dimensiones
-ancho_total = 192
-alto_total = 176
-alto_cabecera = 32
-tamaño_cuadro = 16
-filas = 9
-columnas = 12
+# Dimensiones y pantalla
+ANCHO_PANTALLA = 192
+ALTO_PANTALLA = 176
+ALTO_TABLERO = 32
+TAM_CASILLA = 16
+FILAS = 9
+COLUMNAS = 12
 
-#fps obligatorios
 FPS = 30
-escala = 4
+ESCALA = 4
 
-#ubicación archivo
-ruta = os.path.dirname(os.path.abspath(__file__))
-archivo_pyxel = os.path.join(ruta, "example.pyxres")
+# Archivo de recursos
+RUTA_BASE = os.path.dirname(os.path.abspath(__file__))
+ARCHIVO_PYXEL = os.path.join(RUTA_BASE, "example.pyxres")
 
-#coordenadas sprtes
-sprites_coords = {
+# Sprites (16x16)
+SPRITES = {
     "chef": (0, 0),
     "cebolla": (16, 0),
     "huevo": (32, 0),
@@ -27,18 +26,18 @@ sprites_coords = {
     "patata": (32, 16),
 }
 
-# Tiempos
-duracion_servicio = 180 * FPS
-retraso_primer_pedido = 3 * FPS
-max_pedidos_activos = 3
-max_fallos = 3
-pedidos_nivel_1 = 4
+# Tiempos y límites
+DURACION_SERVICIO = 180 * FPS
+RETRASO_PRIMER_PEDIDO = 3 * FPS
+MAX_PEDIDOS_ACTIVOS = 3
+MAX_FALLOS = 3
+PEDIDOS_NIVEL_1 = 4
 
-#Ingredientes cortables
-ingredientes_cortables = ("cebolla", "chorizo", "tomate", "patata")
+# Ingredientes cortables
+INGREDIENTES_CORTABLES = ("cebolla", "chorizo", "tomate", "patata")
 
-#Recetas
-recetas = {
+# Recetas
+RECETAS = {
     "gazpacho": {
         "nombre": "GAZPACHO",
         "aparato": "batidora",
@@ -65,11 +64,11 @@ recetas = {
     },
 }
 
-#mapeo de la cocina
-#C: cebolla, H: huevo, O: chorizo, e: encimera, b: batidora, m: mesa de entrega
-#p: pared, u: superficie de paso, r: basura, f: fregadero
-#T: tomate, P: patata, t: tabla de cortar, n: retorno de platos, l: pila de platos
-mapa_cocina = [
+# Mapa de la cocina (12x9)
+# C: cebolla, H: huevo, O: chorizo, e: encimera, b: batidora, m: mesa de entrega
+# p: pared, u: superficie de paso, r: basura, f: fregadero
+# T: tomate, P: patata, t: tabla de cortar, n: retorno de platos, l: pila de platos
+MAPA_COCINA = [
     "CHOetebeeeem",
     "............",
     "............",
