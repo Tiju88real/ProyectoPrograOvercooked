@@ -1,6 +1,7 @@
 import random
 import pyxel
 
+# Constantes del juego y distribución del mapa
 from constantes import (
     ALTO_PANTALLA,
     ALTO_TABLERO,
@@ -17,6 +18,8 @@ from constantes import (
     RETRASO_PRIMER_PEDIDO,
     TAM_CASILLA,
 )
+
+# Clases de estaciones que aparecen en la cocina
 from entidades import (
     Basura,
     Batidora,
@@ -29,10 +32,12 @@ from entidades import (
     SuperficiePaso,
     TablaCortar,
 )
+
+# Fuente de texto y clase de pedido activo
 from fuente import FuentePequena
 from modelo import Pedido
 
-
+# Relación entre letra del mapa, ingrediente y sus dos etiquetas cortas
 CAJONES_MAPA = {
     "C": ("cebolla", "CEBO", "LLA"),
     "H": ("huevo", "HUE", "VO"),
@@ -42,12 +47,15 @@ CAJONES_MAPA = {
 }
 
 
+# Gestiona las estaciones y el suelo de la cocina
 class Cocina:
+    # Guarda la referencia al gestor y carga las estaciones del mapa
     def __init__(self, gestor_pedidos):
         self.gestor_pedidos = gestor_pedidos
         self.estaciones = {}
         self.cargar_mapa()
 
+    # Lee MAPA_COCINA y crea las estaciones en su posición
     def cargar_mapa(self):
         self.estaciones = {}
         for fila, linea in enumerate(MAPA_COCINA):
@@ -56,6 +64,7 @@ class Cocina:
                 if est is not None:
                     self.estaciones[(col, fila)] = est
 
+    # Devuelve la estación correspondiente a cada carácter del mapa
     def _estacion_por_letra(self, letra, col, fila):
         if letra in CAJONES_MAPA:
             ing, l1, l2 = CAJONES_MAPA[letra]
@@ -80,18 +89,22 @@ class Cocina:
             return MostradorEntrega(col, fila, self.gestor_pedidos)
         return None
 
+    # Busca una estación en la casilla (col, fila)
     def obtener_estacion(self, col, fila):
         return self.estaciones.get((col, fila))
 
+    # Comprueba si un rectángulo choca con alguna estación
     def colisiona_solido(self, x, y, w, h):
         for est in self.estaciones.values():
             if est.colisiona(x, y, w, h):
                 return True
         return False
 
+    # Dibuja las casillas del suelo y las estaciones encima
     def dibujar(self, resaltadas):
         for fila in range(FILAS):
             for col in range(COLUMNAS):
+                # Alterna dos tonos claros para el suelo
                 color = 15 if (fila + col) % 2 == 0 else 7
                 pyxel.rect(
                     col * TAM_CASILLA,
@@ -101,11 +114,14 @@ class Cocina:
                     color,
                 )
 
+        # Marca en blanco la estación que tiene delante cada chef
         for est in self.estaciones.values():
             est.dibujar(resaltada=est in resaltadas)
 
 
+# Controla pedidos, tiempos, puntos, fallos y cabecera superior
 class GestorPedidos:
+    # Inicializa marcadores y prepara el primer nivel
     def __init__(self):
         self.puntos = 0
         self.fallos = 0
@@ -115,10 +131,12 @@ class GestorPedidos:
         self.recetas_ids = list(RECETAS.keys())
         self.preparar_nivel()
 
+    # Indica si se ha llegado al máximo de fallos permitidos
     @property
     def game_over(self):
         return self.fallos >= MAX_FALLOS
 
+    # Calcula en qué fotograma aparece cada pedido del nivel
     def preparar_nivel(self):
         total = PEDIDOS_NIVEL_1 + (self.nivel - 1)
         self.pedidos = []
@@ -126,11 +144,14 @@ class GestorPedidos:
         intervalo = tiempo_util // max(1, total)
         self.llegadas = [RETRASO_PRIMER_PEDIDO + i * intervalo for i in range(total)]
 
+    # Avanza al siguiente nivel manteniendo puntos y fallos
     def siguiente_nivel(self):
         self.nivel += 1
         self.preparar_nivel()
 
+    # Crea pedidos si toca y actualiza el tiempo de los activos
     def actualizar(self, frame_actual):
+        # Respeta el tope de pedidos activos en pantalla
         while (
             self.llegadas
             and frame_actual >= self.llegadas[0]
@@ -144,6 +165,7 @@ class GestorPedidos:
         for pedido in self.pedidos:
             pedido.actualizar()
             if pedido.expirado:
+                # Penaliza el fallo sin bajar la puntuación de cero
                 self.fallos += 1
                 self.puntos = max(0, self.puntos - pedido.penalizacion)
                 pyxel.play(0, 3)
@@ -151,6 +173,7 @@ class GestorPedidos:
                 siguientes.append(pedido)
         self.pedidos = siguientes
 
+    # Comprueba si el plato servido coincide con algún pedido activo
     def entregar_plato(self, plato):
         if plato.preparacion is not None:
             for i, pedido in enumerate(self.pedidos):
@@ -162,6 +185,7 @@ class GestorPedidos:
         self.fallos += 1
         return False
 
+    # Dibuja los pedidos activos y el panel de reloj, puntos y fallos
     def dibujar_tablero(self, frames_restantes):
         pyxel.rect(0, 0, ANCHO_PANTALLA, ALTO_TABLERO, 4)
 
@@ -171,6 +195,7 @@ class GestorPedidos:
         segs = max(0, frames_restantes) // FPS
         mins, segs = divmod(segs, 60)
 
+        # Panel derecho de estado del servicio
         pyxel.rect(144, 0, 48, ALTO_TABLERO, 0)
         pyxel.rectb(144, 0, 48, ALTO_TABLERO, 9)
         FuentePequena.escribir(146, 4, f"{mins:02d}:{segs:02d} NV{self.nivel}", 10)
