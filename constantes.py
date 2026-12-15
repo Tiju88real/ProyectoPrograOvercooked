@@ -1,25 +1,23 @@
 import os
 
-# =============================================================================
-# CONSTANTES DEL JUEGO (SEGÚN ESPECIFICACIÓN DEL PROYECTO UC3M)
-# =============================================================================
+#Dimensiones
+ancho_total = 192
+alto_total = 176
+alto_cabecera = 32
+tamaño_cuadro = 16
+filas = 9
+columnas = 12
 
-# Dimensiones de pantalla, tablero y cuadrícula (192x176 px, casillas 16x16 px)
-ANCHO_PANTALLA = 192
-ALTO_PANTALLA = 176
-ALTO_TABLERO = 32
-TAM_CASILLA = 16
-COLS = 12
-FILAS = 9
+#fps obligatorios
 FPS = 30
-ESCALA_PANTALLA = 4
+escala = 4
 
-# Ruta al archivo de recursos gráficos (.pyxres) en la misma carpeta del proyecto
-RUTA_BASE = os.path.dirname(os.path.abspath(__file__))
-ARCHIVO_RECURSOS = os.path.join(RUTA_BASE, "example.pyxres")
+#ubicación archivo
+ruta = os.path.dirname(os.path.abspath(__file__))
+archivo_pyxel = os.path.join(ruta, "example.pyxres")
 
-# Coordenadas exactas (u, v) de los sprites 16x16 en example_2.pyxres
-SPRITES = {
+#coordenadas sprtes
+sprites_coords = {
     "chef": (0, 0),
     "cebolla": (16, 0),
     "huevo": (32, 0),
@@ -29,18 +27,18 @@ SPRITES = {
     "patata": (32, 16),
 }
 
-# Tiempos, límites y reglas de puntuación
-DURACION_SERVICIO = 180 * FPS       # 3 minutos por servicio (5400 fotogramas)
-RETRASO_PRIMER_PEDIDO = 3 * FPS     # Primer pedido a los 3 segundos
-MAX_PEDIDOS_ACTIVOS = 3             # Máximo 3 comandas simultáneas
-MAX_FALLOS = 3                      # Game Over al acumular 3 fallos
-PEDIDOS_NIVEL_1 = 4                 # 4 pedidos en el nivel 1 (+1 cada nivel)
+# Tiempos
+duracion_servicio = 180 * FPS
+retraso_primer_pedido = 3 * FPS
+max_pedidos_activos = 3
+max_fallos = 3
+pedidos_nivel_1 = 4
 
-# Ingredientes que admiten corte en la tabla
-INGREDIENTES_CORTABLES = ("cebolla", "chorizo", "tomate", "patata")
+#Ingredientes cortables
+ingredientes_cortables = ("cebolla", "chorizo", "tomate", "patata")
 
-# Definición fija de recetas: ingredientes requeridos, aparato, puntos y tiempos
-RECETAS = {
+#Recetas
+recetas = {
     "gazpacho": {
         "nombre": "GAZPACHO",
         "aparato": "batidora",
@@ -67,18 +65,18 @@ RECETAS = {
     },
 }
 
-# Distribución exacta de la cocina (Figura 1 del documento, 12x9 casillas)
-# c: Cebolla, h: Huevo, z: Chorizo, t: Tomate, p: Patata
-# E: Encimera libre, T: Tabla de cortar, M: Batidora, F: Sartén
-# D: Mostrador entrega, P: Pared, S: Superficie de paso, B: Cubo de basura, L: Platos
-MAPA_COCINA = [
-    "chzETEMEEEED",
+#mapeo de la cocina
+#C: cebolla, H: huevo, O: chorizo, e: encimera, b: batidora, m: mesa de entrega
+#p: pared, u: superficie de paso, r: basura, f: fregadero
+#T: tomate, P: patata, t: tabla de cortar, n: retorno de platos, l: pila de platos
+mapa_cocina = [
+    "CHOetebeeeem",
     "............",
     "............",
     "............",
-    "PSPSPBPSPPSP",
+    "pupuprpupfup",
     "............",
     "............",
     "............",
-    "tpEEETEFEELE",
+    "TPeeetesnlee",
 ]
