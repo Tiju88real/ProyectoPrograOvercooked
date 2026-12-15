@@ -1,168 +1,182 @@
 import pyxel
+
+# Constantes de pantalla, tiempos y casillas
 from constantes import (
     ALTO_PANTALLA,
     ALTO_TABLERO,
     ANCHO_PANTALLA,
-    ARCHIVO_RECURSOS,
     DURACION_SERVICIO,
-    ESCALA_PANTALLA,
     FPS,
     TAM_CASILLA,
 )
+# Clases de personajes, texto y gestores de cocina y pedidos
 from entidades import Chef
 from fuente import FuentePequena
 from gestores import Cocina, GestorPedidos
 
 
+# Coordina el bucle principal, los controles, los sonidos y las pantallas
 class JuegoServiceRush:
-    """Clase principal que coordina pantallas, chefs, cocina y bucle de Pyxel."""
-
+    # Arranca Pyxel, carga recursos si existen, prepara sonidos y crea la partida
     def __init__(self):
-        pyxel.init(
-            ANCHO_PANTALLA,
-            ALTO_PANTALLA,
-            title="Service Rush",
-            fps=FPS,
-            display_scale=ESCALA_PANTALLA,
-        )
-        pyxel.load(ARCHIVO_RECURSOS)
+        pyxel.init(ANCHO_PANTALLA, ALTO_PANTALLA, title="Service Rush", fps=FPS)
+        # Carga el archivo de gráficos y sonidos sin romper si aún no está
+        try:
+            pyxel.load("example.pyxres")
+        except Exception:
+            pass
+
         self._configurar_sonidos()
-        self._en_inicio = True
-        self._reiniciar_partida()
+        self.tiempo_restante = DURACION_SERVICIO
+        self.frames_pasados = 0
+        self.en_inicio = True
+        self.estado = "jugando"
 
-    def ejecutar(self):
-        """Arranca el bucle principal de Pyxel."""
-        pyxel.run(self.update, self.draw)
+        self.gestor = GestorPedidos()
+        self.cocina = Cocina(self.gestor)
 
+        # Chef 1 arriba con WASD y Mayús izquierda
+        self.chef1 = Chef(
+            5 * TAM_CASILLA + 2,
+            ALTO_TABLERO + 2 * TAM_CASILLA + 2,
+            {
+                "arr": pyxel.KEY_W,
+                "aba": pyxel.KEY_S,
+                "izq": pyxel.KEY_A,
+                "der": pyxel.KEY_D,
+                "accion": pyxel.KEY_SHIFT,
+            },
+        )
+        # Chef 2 abajo con flechas y Mayús derecha
+        self.chef2 = Chef(
+            5 * TAM_CASILLA + 2,
+            ALTO_TABLERO + 6 * TAM_CASILLA + 2,
+            {
+                "arr": pyxel.KEY_UP,
+                "aba": pyxel.KEY_DOWN,
+                "izq": pyxel.KEY_LEFT,
+                "der": pyxel.KEY_RIGHT,
+                "accion": pyxel.KEY_RSHIFT,
+            },
+        )
+
+    # Configura efectos de sonido básicos para acciones y avisos
     def _configurar_sonidos(self):
-        """Define efectos de sonido retro para cortar, cocinar, servir y fallar."""
         pyxel.sounds[0].set("c3e3", "p", "6", "n", 8)
         pyxel.sounds[1].set("c3e3g3", "t", "6", "n", 10)
         pyxel.sounds[2].set("c3e3g3c4", "t", "7", "n", 14)
         pyxel.sounds[3].set("g2d2", "n", "7", "f", 16)
 
-    def _reiniciar_partida(self):
-        """Reinicia puntuación, fallos y nivel a sus valores iniciales."""
-        self._gestor = GestorPedidos()
-        self._iniciar_servicio()
+    # Inicia el bucle de actualización y dibujo de Pyxel
+    def ejecutar(self):
+        pyxel.run(self.update, self.draw)
 
-    def _iniciar_servicio(self):
-        """Prepara la cocina y coloca a los dos chefs en el centro de su zona."""
-        self._cocina = Cocina(self._gestor)
-        controles_c1 = {
-            "arr": pyxel.KEY_W,
-            "aba": pyxel.KEY_S,
-            "izq": pyxel.KEY_A,
-            "der": pyxel.KEY_D,
-            "accion": pyxel.KEY_LSHIFT,
-        }
-        controles_c2 = {
-            "arr": pyxel.KEY_UP,
-            "aba": pyxel.KEY_DOWN,
-            "izq": pyxel.KEY_LEFT,
-            "der": pyxel.KEY_RIGHT,
-            "accion": pyxel.KEY_RSHIFT,
-        }
-        self._chefs = [
-            Chef(90, ALTO_TABLERO + 2 * TAM_CASILLA + 2, controles_c1),
-            Chef(90, ALTO_TABLERO + 6 * TAM_CASILLA + 2, controles_c2),
-        ]
-        self._tiempo_restante = DURACION_SERVICIO
-        self._fin_servicio = False
+    # Avanza al siguiente nivel o reinicia pedidos, cocina y platos
+    def reiniciar(self, subir_nivel):
+        self.tiempo_restante = DURACION_SERVICIO
+        self.frames_pasados = 0
 
-    def update(self):
-        """Actualiza el estado del juego en cada fotograma."""
-        if self._en_inicio:
-            if pyxel.btnp(pyxel.KEY_RETURN) or pyxel.btnp(pyxel.KEY_SPACE):
-                self._en_inicio = False
-            return
+        if subir_nivel:
+            self.gestor.siguiente_nivel()
+        else:
+            # Reinicia el gestor y la cocina y deja vacías las manos de ambos chefs
+            self.gestor = GestorPedidos()
+            self.cocina = Cocina(self.gestor)
+            self.chef1.plato = None
+            self.chef2.plato = None
 
-        if self._gestor.game_over:
-            if pyxel.btnp(pyxel.KEY_R):
-                self._reiniciar_partida()
-            return
+        self.estado = "jugando"
 
-        if self._fin_servicio:
-            if pyxel.btnp(pyxel.KEY_RETURN) or pyxel.btnp(pyxel.KEY_SPACE):
-                self._gestor.siguiente_nivel()
-                self._iniciar_servicio()
-            return
-
-        self._tiempo_restante -= 1
-        if self._tiempo_restante <= 0:
-            self._tiempo_restante = 0
-            self._fin_servicio = True
-            return
-
-        tiempo_transcurrido = DURACION_SERVICIO - self._tiempo_restante
-        self._gestor.actualizar(tiempo_transcurrido)
-
-        for chef in self._chefs:
-            chef.actualizar(self._cocina)
-
+    # Calcula de 1 a 3 estrellas según los puntos y el nivel actual
     def _calcular_estrellas(self):
-        """Calcula de 1 a 3 estrellas según los puntos obtenidos."""
-        if self._gestor.puntos >= 30 * self._gestor.nivel:
+        if self.gestor.puntos >= 30 * self.gestor.nivel:
             return 3
-        if self._gestor.puntos >= 15 * self._gestor.nivel:
+        if self.gestor.puntos >= 15 * self.gestor.nivel:
             return 2
         return 1
 
-    def draw(self):
-        """Dibuja la pantalla activa del juego."""
-        pyxel.cls(0)
-        if self._en_inicio:
-            self._dibujar_pantalla_inicio()
+    # Permite salir del juego en las pantallas finales
+    def _comprobar_salida(self):
+        if pyxel.btnp(pyxel.KEY_Q) or pyxel.btnp(pyxel.KEY_ESCAPE):
+            pyxel.quit()
+
+    # Actualiza el estado del juego en cada fotograma
+    def update(self):
+        if self.en_inicio:
+            if pyxel.btnp(pyxel.KEY_RETURN) or pyxel.btnp(pyxel.KEY_SPACE):
+                self.en_inicio = False
             return
 
-        self._gestor.dibujar_tablero(self._tiempo_restante)
-        objetivos = {chef.obtener_estacion_objetivo(self._cocina) for chef in self._chefs}
-        self._cocina.dibujar(objetivos)
+        if self.estado == "jugando":
+            self.frames_pasados += 1
+            self.tiempo_restante = max(0, self.tiempo_restante - 1)
 
-        for chef in self._chefs:
-            chef.dibujar()
+            self.chef1.actualizar(self.cocina)
+            self.chef2.actualizar(self.cocina)
+            self.gestor.actualizar(self.frames_pasados)
 
-        if self._gestor.game_over:
-            estrellas = self._calcular_estrellas()
-            self._dibujar_mensaje(
-                "GAME OVER",
-                f"PTS:{self._gestor.puntos} ({estrellas} ESTRELLAS)",
-                "PULSA R PARA REINICIAR",
-                8,
-            )
-        elif self._fin_servicio:
-            estrellas = self._calcular_estrellas()
-            self._dibujar_mensaje(
-                f"NIVEL {self._gestor.nivel} COMPLETADO",
-                f"PTS:{self._gestor.puntos} ({estrellas} ESTRELLAS)",
-                "ENTER PARA NIVEL SIGUIENTE",
-                11,
-            )
+            if self.gestor.game_over:
+                self.estado = "game_over"
+            elif self.tiempo_restante == 0:
+                self.estado = "fin_nivel"
 
-    def _dibujar_pantalla_inicio(self):
-        """Muestra controles y recetario completo con letras pequeñas."""
+        elif self.estado == "fin_nivel":
+            self._comprobar_salida()
+            if pyxel.btnp(pyxel.KEY_RETURN) or pyxel.btnp(pyxel.KEY_SPACE):
+                self.reiniciar(True)
+
+        elif self.estado == "game_over":
+            self._comprobar_salida()
+            if pyxel.btnp(pyxel.KEY_R) or pyxel.btnp(pyxel.KEY_RETURN):
+                self.reiniciar(False)
+
+    # Devuelve las estaciones que tiene delante cada chef para resaltarlas
+    def _estaciones_marcadas(self):
+        marcadas = []
+        for chef in (self.chef1, self.chef2):
+            est = chef.obtener_estacion_objetivo(self.cocina)
+            if est is not None:
+                marcadas.append(est)
+        return marcadas
+
+    # Dibuja la pantalla inicial con controles y recetas
+    def _dibujar_inicio(self):
         pyxel.rectb(4, 4, ANCHO_PANTALLA - 8, ALTO_PANTALLA - 8, 9)
-        FuentePequena.escribir(68, 12, "SERVICE RUSH", 10)
-        FuentePequena.escribir(12, 26, "CHEF 1 (ARRIBA): WASD + MAYUS IZQ", 12)
-        FuentePequena.escribir(12, 34, "CHEF 2 (ABAJO): FLECHAS + MAYUS DER", 8)
+        FuentePequena.escribir(66, 12, "SERVICE RUSH", 10)
+        FuentePequena.escribir(12, 26, "CHEF 1: WASD + SHIFT IZQ", 12)
+        FuentePequena.escribir(12, 34, "CHEF 2: FLECHAS + SHIFT DER", 8)
         pyxel.line(8, 44, ANCHO_PANTALLA - 8, 44, 5)
-        FuentePequena.escribir(12, 50, "RECETARIO COMPLETO:", 11)
-        FuentePequena.escribir(12, 60, "GAZPACHO (10PTS, 48S):", 7)
-        FuentePequena.escribir(16, 67, "TOMATE(C) + CEBOLLA(C) -> BATIDORA", 15)
-        FuentePequena.escribir(12, 78, "TORTILLA (12PTS, 60S):", 7)
-        FuentePequena.escribir(16, 85, "PATATA(C) + CEBOLLA(C) + HUEVO -> SARTEN", 15)
-        FuentePequena.escribir(12, 96, "HUEVOS ROTOS (12PTS, 60S):", 7)
-        FuentePequena.escribir(16, 103, "PATATA(C) + HUEVO + CHORIZO(C) -> SARTEN", 15)
-        pyxel.line(8, 114, ANCHO_PANTALLA - 8, 114, 5)
-        FuentePequena.escribir(12, 122, "OBJETOS: CEBOLLA, HUEVO, CHORIZO,", 10)
-        FuentePequena.escribir(12, 129, "TOMATE, PATATA, TABLA, BATIDORA,", 10)
-        FuentePequena.escribir(12, 136, "SARTEN, PLATOS, BASURA, ENTREGA", 10)
-        FuentePequena.escribir(44, 154, "PULSA ENTER PARA EMPEZAR", 11)
+        FuentePequena.escribir(12, 50, "RECETAS:", 11)
+        FuentePequena.escribir(12, 60, "GAZPACHO: TOMATE(C)+CEBOLLA(C)->BAT", 7)
+        FuentePequena.escribir(12, 72, "TORTILLA: PATATA(C)+CEBOLLA(C)+HUEVO", 7)
+        FuentePequena.escribir(12, 80, "  -> SARTEN", 15)
+        FuentePequena.escribir(12, 92, "HUEVOS ROTOS: PATATA(C)+HUEVO", 7)
+        FuentePequena.escribir(12, 100, "  + CHORIZO(C) -> SARTEN", 15)
+        FuentePequena.escribir(36, 146, "ENTER O ESPACIO PARA EMPEZAR", 11)
 
-    def _dibujar_mensaje(self, titulo, linea_pts, subtitulo, color_titulo):
-        """Dibuja el cuadro modal de fin de servicio o Game Over."""
-        pyxel.rect(24, 64, 144, 48, 0)
-        pyxel.rectb(24, 64, 144, 48, 7)
-        FuentePequena.escribir(34, 72, titulo, color_titulo)
-        FuentePequena.escribir(34, 84, linea_pts, 10)
-        FuentePequena.escribir(34, 98, subtitulo, 7)
+    # Dibuja el cartel de fin de nivel o game over con puntuación y estrellas
+    def _dibujar_cartel(self, titulo, ayuda, color_borde):
+        estrellas = self._calcular_estrellas()
+        pyxel.rect(18, 60, 156, 54, 0)
+        pyxel.rectb(18, 60, 156, 54, color_borde)
+        FuentePequena.escribir(26, 68, titulo, 10)
+        FuentePequena.escribir(26, 79, f"PTS:{self.gestor.puntos} ({estrellas} ESTRELLAS)", 11)
+        FuentePequena.escribir(26, 90, ayuda, 7)
+        FuentePequena.escribir(26, 101, "Q / ESC: SALIR", 6)
+
+    # Dibuja la escena completa según el estado actual
+    def draw(self):
+        pyxel.cls(0)
+        if self.en_inicio:
+            self._dibujar_inicio()
+            return
+
+        self.gestor.dibujar_tablero(self.tiempo_restante)
+        self.cocina.dibujar(self._estaciones_marcadas())
+        self.chef1.dibujar()
+        self.chef2.dibujar()
+
+        if self.estado == "fin_nivel":
+            self._dibujar_cartel("FIN DE SERVICIO", "ENTER: SIG. NIVEL", 11)
+        elif self.estado == "game_over":
+            self._dibujar_cartel("GAME OVER", "R: REINTENTAR", 8)
